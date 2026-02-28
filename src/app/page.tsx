@@ -9,7 +9,10 @@ import Loading from './loading';
 
 export default function Page() {
   const [historicalData, setHistoricalData] = useState<BitcoinDataPoint[]>([]);
-  const [initialAnalysis, setInitialAnalysis] = useState<string>('');
+  const [initialAnalysis, setInitialAnalysis] = useState<{
+    analysis: string;
+    error?: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,15 +36,21 @@ export default function Page() {
               histogram: latestData.histogram,
             },
           });
-          setInitialAnalysis(analysisResult.analysis);
+          setInitialAnalysis({ analysis: analysisResult.analysis });
         } catch (e) {
-          console.error('Genkit error fetching initial analysis:', e);
-          setInitialAnalysis(
-            'The AI analysis could not be loaded. Please ensure your Gemini API key is set in the .env file.'
-          );
+          let errorMessage =
+            'The AI analysis could not be loaded due to an unexpected error.';
+          if (e instanceof Error && e.message.includes('API key')) {
+            errorMessage =
+              'The AI analysis could not be loaded. Your Gemini API key is either missing or invalid. Please check your .env file.';
+          }
+          setInitialAnalysis({ analysis: '', error: errorMessage });
         }
       } catch (error) {
-        console.error('Failed to fetch Bitcoin data:', error);
+        setInitialAnalysis({
+          analysis: '',
+          error: 'Failed to load bitcoin data.',
+        });
       } finally {
         setLoading(false);
       }
@@ -56,7 +65,8 @@ export default function Page() {
   return (
     <DashboardPage
       historicalData={historicalData}
-      initialAnalysis={initialAnalysis}
+      initialAnalysis={initialAnalysis?.analysis || ''}
+      initialAnalysisError={initialAnalysis?.error}
     />
   );
 }

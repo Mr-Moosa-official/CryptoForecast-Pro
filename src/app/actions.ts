@@ -97,10 +97,8 @@ export async function generatePrediction(
 
     return { predictedData, explanation };
   } catch (e) {
-    console.error(e);
-    // Check if the error is a Genkit/Google AI error related to API keys
     if (e instanceof Error && e.message.includes('API key')) {
-        return { error: 'Failed to generate prediction. Please check your Gemini API key.' };
+        return { error: 'Failed to generate prediction. Your Gemini API key is either missing or invalid. Please check your .env file.' };
     }
     return { error: 'Failed to generate prediction. Please try again.' };
   }

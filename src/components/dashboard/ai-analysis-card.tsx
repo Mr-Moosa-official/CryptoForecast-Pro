@@ -12,15 +12,14 @@ import { AlertCircle } from 'lucide-react';
 
 type AiAnalysisCardProps = {
   initialAnalysis: string;
+  initialAnalysisError?: string;
   predictionExplanation?: string;
   isLoading: boolean;
   error?: string;
 };
 
 const AnalysisContent = ({ content }: { content: string }) => (
-  <p className="text-sm text-muted-foreground leading-relaxed">
-    {content}
-  </p>
+  <p className="text-sm text-muted-foreground leading-relaxed">{content}</p>
 );
 
 const LoadingSkeleton = () => (
@@ -33,6 +32,7 @@ const LoadingSkeleton = () => (
 
 export function AiAnalysisCard({
   initialAnalysis,
+  initialAnalysisError,
   predictionExplanation,
   isLoading,
   error,
@@ -52,17 +52,25 @@ export function AiAnalysisCard({
             <TabsTrigger value="forecast">Forecast</TabsTrigger>
           </TabsList>
           <TabsContent value="technical" className="mt-4">
-            <AnalysisContent content={initialAnalysis} />
+            {initialAnalysisError ? (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>{initialAnalysisError}</AlertDescription>
+              </Alert>
+            ) : (
+              <AnalysisContent content={initialAnalysis} />
+            )}
           </TabsContent>
           <TabsContent value="forecast" className="mt-4">
             {isLoading ? (
               <LoadingSkeleton />
             ) : error ? (
-                <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Error</AlertTitle>
-                    <AlertDescription>{error}</AlertDescription>
-                </Alert>
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             ) : predictionExplanation ? (
               <AnalysisContent content={predictionExplanation} />
             ) : (

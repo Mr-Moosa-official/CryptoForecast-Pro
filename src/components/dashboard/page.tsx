@@ -22,11 +22,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui
 type DashboardPageProps = {
   historicalData: BitcoinDataPoint[];
   initialAnalysis: string;
+  initialAnalysisError?: string;
 };
 
 export function DashboardPage({
   historicalData,
   initialAnalysis,
+  initialAnalysisError,
 }: DashboardPageProps) {
   const [predictionResult, setPredictionResult] = useState<PredictionState | null>(
     null
@@ -81,6 +83,7 @@ export function DashboardPage({
             </Card>
             <AiAnalysisCard
               initialAnalysis={initialAnalysis}
+              initialAnalysisError={initialAnalysisError}
               predictionExplanation={predictionResult?.explanation}
               isLoading={isLoading}
               error={predictionResult?.error}
