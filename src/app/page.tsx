@@ -6,6 +6,8 @@ import { getBitcoinData } from '@/lib/data';
 import { useEffect, useState } from 'react';
 import type { BitcoinDataPoint } from '@/lib/data';
 import Loading from './loading';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
 
 export default function Page() {
   const [historicalData, setHistoricalData] = useState<BitcoinDataPoint[]>([]);
@@ -19,6 +21,9 @@ export default function Page() {
     async function fetchData() {
       try {
         const data = getBitcoinData();
+        if (!data || data.length === 0) {
+          throw new Error('Bitcoin data is unavailable.');
+        }
         setHistoricalData(data);
         const latestData = data[data.length - 1];
 
@@ -49,7 +54,10 @@ export default function Page() {
       } catch (error) {
         setInitialAnalysis({
           analysis: '',
-          error: 'Failed to load bitcoin data.',
+          error:
+            error instanceof Error
+              ? error.message
+              : 'Failed to load bitcoin data.',
         });
       } finally {
         setLoading(false);
@@ -60,6 +68,21 @@ export default function Page() {
 
   if (loading) {
     return <Loading />;
+  }
+
+  if (!historicalData || historicalData.length === 0) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <Alert variant="destructive" className="max-w-md">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error Loading Data</AlertTitle>
+          <AlertDescription>
+            {initialAnalysis?.error ||
+              'Could not load the required market data. Please try refreshing the page.'}
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
   }
 
   return (
