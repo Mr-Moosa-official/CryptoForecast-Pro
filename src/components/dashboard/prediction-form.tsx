@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import React, { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { generatePrediction, type PredictionState } from '@/app/actions';
 import type { BitcoinDataPoint } from '@/lib/data';
 
@@ -55,7 +55,7 @@ export function PredictionForm({
   setPredictionResult,
 }: PredictionFormProps) {
   const { toast } = useToast();
-  const [state, formAction] = useFormState(generatePrediction, initialState);
+  const [state, formAction] = useActionState(generatePrediction, initialState);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
