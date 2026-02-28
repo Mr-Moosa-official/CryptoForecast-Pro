@@ -18,60 +18,79 @@ function calculateSMA(data: number[], period: number): number[] {
     const sum = slice.reduce((acc, val) => acc + val, 0);
     sma.push(sum / period);
   }
-  // Pad the beginning with nulls or initial values
-  return Array(period - 1).fill(sma[0]).concat(sma);
+  // Pad the beginning with initial values to match array length
+  const firstSma = sma[0];
+  const padding = Array(period - 1).fill(firstSma);
+  return padding.concat(sma);
 }
+
+// Exponential moving average calculator
+function calculateEMA(data: number[], period: number): number[] {
+  const k = 2 / (period + 1);
+  const ema = [data[0]];
+  for (let i = 1; i < data.length; i++) {
+    ema.push(data[i] * k + ema[i - 1] * (1 - k));
+  }
+  return ema;
+}
+
 
 // Relative Strength Index (RSI) calculator
 function calculateRSI(data: number[], period: number = 14): number[] {
-    const rsi: (number | null)[] = Array(data.length).fill(null);
-    let gains = 0;
-    let losses = 0;
+    const rsi = [];
+    let avgGain = 0;
+    let avgLoss = 0;
 
-    for (let i = 1; i < data.length; i++) {
-        const diff = data[i] - data[i - 1];
-        if (i <= period) {
-            if (diff >= 0) {
-                gains += diff;
-            } else {
-                losses -= diff;
-            }
-            if (i === period) {
-                let avgGain = gains / period;
-                let avgLoss = losses / period;
-                const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-                rsi[i] = 100 - (100 / (1 + rs));
-            }
+    // Calculate initial average gain and loss
+    for (let i = 1; i <= period; i++) {
+        const diff = data[i] - data[i-1];
+        if (diff >= 0) {
+            avgGain += diff;
         } else {
-            let prevAvgGain = (gains / period);
-            let prevAvgLoss = (losses / period);
-            
-            let currentGain = 0;
-            let currentLoss = 0;
-
-            if (diff >= 0) {
-                currentGain = diff;
-            } else {
-                currentLoss = -diff;
-            }
-
-            const avgGain = (prevAvgGain * (period - 1) + currentGain) / period;
-            const avgLoss = (prevAvgLoss * (period - 1) + currentLoss) / period;
-
-            gains = avgGain * period;
-            losses = avgLoss * period;
-
-            const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-            rsi[i] = 100 - (100 / (1 + rs));
+            avgLoss -= diff;
         }
     }
-    // Fill initial nulls
-    for(let i=0; i<period; i++) {
-        rsi[i] = rsi[period] ?? 50;
-    }
+    avgGain /= period;
+    avgLoss /= period;
 
-    return rsi as number[];
+    let rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+    rsi.push(100 - (100 / (1 + rs)));
+
+    // Calculate subsequent RSI values
+    for (let i = period + 1; i < data.length; i++) {
+        const diff = data[i] - data[i-1];
+        let gain = 0;
+        let loss = 0;
+        if (diff >= 0) {
+            gain = diff;
+        } else {
+            loss = -diff;
+        }
+        avgGain = (avgGain * (period - 1) + gain) / period;
+        avgLoss = (avgLoss * (period - 1) + loss) / period;
+
+        rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+        rsi.push(100 - (100 / (1 + rs)));
+    }
+    
+    // Pad beginning to match data length
+    const firstRsi = rsi[0];
+    const padding = Array(data.length - rsi.length).fill(firstRsi);
+    return padding.concat(rsi);
 }
+
+// MACD calculator
+function calculateMACD(data: number[], shortPeriod: number, longPeriod: number, signalPeriod: number) {
+    const emaShort = calculateEMA(data, shortPeriod);
+    const emaLong = calculateEMA(data, longPeriod);
+    
+    const macdLine = emaShort.map((val, index) => val - emaLong[index]);
+    const signalLine = calculateEMA(macdLine, signalPeriod);
+    const histogram = macdLine.map((val, index) => val - signalLine[index]);
+    
+    return { macdLine, signalLine, histogram };
+}
+
 
 function generateBitcoinData(): BitcoinDataPoint[] {
   const data: BitcoinDataPoint[] = [];
@@ -90,22 +109,14 @@ function generateBitcoinData(): BitcoinDataPoint[] {
   const smaShort = calculateSMA(prices, 10);
   const smaLong = calculateSMA(prices, 50);
   const rsi = calculateRSI(prices, 14);
-
-  // Simplified MACD
-  const ema12 = calculateSMA(prices, 12);
-  const ema26 = calculateSMA(prices, 26);
+  const { macdLine, signalLine, histogram } = calculateMACD(prices, 12, 26, 9);
 
 
   for (let i = 0; i < 90; i++) {
     currentDate.setDate(currentDate.getDate() + 1);
     
     const volume = 20000000000 + (Math.random() * 15000000000); // 20B to 35B
-    const macdLine = ema12[i] - ema26[i];
     
-    // Fake signal line and histogram for display
-    const signal = macdLine * (0.95 + Math.random() * 0.1);
-    const histogram = macdLine - signal;
-
     data.push({
       date: currentDate.toISOString().split('T')[0],
       price: prices[i],
@@ -113,9 +124,9 @@ function generateBitcoinData(): BitcoinDataPoint[] {
       sma_short: smaShort[i],
       sma_long: smaLong[i],
       rsi: rsi[i],
-      macd: macdLine,
-      signal: signal,
-      histogram: histogram,
+      macd: macdLine[i],
+      signal: signalLine[i],
+      histogram: histogram[i],
     });
   }
 

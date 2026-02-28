@@ -4,7 +4,6 @@ import React from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import { generatePrediction, type PredictionState } from '@/app/actions';
 import type { BitcoinDataPoint } from '@/lib/data';
-import { toast } from '@/hooks/use-toast';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,6 +25,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Wand2 } from 'lucide-react';
 import { SidebarGroup, SidebarGroupContent } from '../ui/sidebar';
+import { useToast } from '@/hooks/use-toast';
 
 type PredictionFormProps = {
   latestData: BitcoinDataPoint;
@@ -54,6 +54,7 @@ export function PredictionForm({
   setIsLoading,
   setPredictionResult,
 }: PredictionFormProps) {
+  const { toast } = useToast();
   const [state, formAction] = useFormState(generatePrediction, initialState);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -79,10 +80,11 @@ export function PredictionForm({
         description: 'The price prediction has been updated on the chart.',
       });
     }
-  }, [state, setIsLoading, setPredictionResult]);
+  }, [state, setIsLoading, setPredictionResult, toast]);
 
   const onAction = (formData: FormData) => {
     setIsLoading(true);
+    setPredictionResult(null); // Clear previous results
     formData.append('currentData', JSON.stringify(latestData));
     formAction(formData);
   };
